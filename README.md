@@ -17,3 +17,7 @@
   <source media="(prefers-color-scheme: light)" srcset="light_mode.svg" />
   <img alt="Tracyorama's GitHub profile" src="dark_mode.svg" />
 </picture>
+
+<div align="center">
+<sub>Card made with <a href="https://gh.crafter.run">gh.crafter.run</a></sub>
+</div>

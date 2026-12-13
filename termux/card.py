@@ -1,222 +1,132 @@
 #!/usr/bin/env python3
-"""Print a GitHub profile card in the terminal: Octocat art on the left, stats on the right.
+"""Print the GitHub profile card from the Tracyorama repo as text in the terminal.
 
-Needs python3 and network. No extra packages.
-Art comes from art.txt next to this script. Swap that file to change the picture.
+It reads dark_mode.svg from the repo, so the picture and the stats are the same
+as the card on the GitHub profile page.
 
 Usage:
-  python3 card.py            auto: side by side if the screen is wide enough
-  python3 card.py --wide     force side by side
-  python3 card.py --narrow   force stacked (art on top, stats below)
-  python3 card.py --no-color plain text, no colors
+  python3 card.py              fits the card to the width of your screen
+  python3 card.py --full       full size card, no shrinking
+  python3 card.py --no-color   plain text, no colors
 """
 
-import json
+import html
 import os
 import re
+import shutil
 import sys
-import time
 import urllib.request
 
-USER = "Tracyorama"
+URL = "https://raw.githubusercontent.com/Tracyorama/Tracyorama/main/dark_mode.svg"
 HERE = os.path.dirname(os.path.abspath(__file__))
-CACHE = os.path.join(HERE, ".cache.json")
-CACHE_TTL = 1800
-SW = 40
+LOCAL = os.path.join(HERE, "card.svg")
 
 RESET = "\033[0m"
-DIM = "\033[38;5;244m"
-LABEL = "\033[38;5;215m"
-VALUE = "\033[38;5;252m"
-HEAD = "\033[38;5;81m"
-NUM = "\033[38;5;114m"
-
-ANSI = re.compile("\033\\[[0-9;]*m")
+TEXT = re.compile(r'<text ([^>]*)>(.*?)</text>', re.S)
+TSPAN = re.compile(r'<tspan fill="(#[0-9a-fA-F]{6})">(.*?)</tspan>', re.S)
+ATTR = re.compile(r'(\w[\w:-]*)="([^"]*)"')
 
 
-def plain(text):
-    return ANSI.sub("", text)
-
-
-def color_on():
-    if "--no-color" in sys.argv or os.environ.get("NO_COLOR"):
-        return False
-    return sys.stdout.isatty()
-
-
-def get(url):
-    req = urllib.request.Request(
-        url, headers={"User-Agent": "termux-card", "Accept": "application/vnd.github+json"}
-    )
+def fetch():
+    try:
+        with open(LOCAL) as f:
+            return f.read()
+    except Exception:
+        pass
+    req = urllib.request.Request(URL, headers={"User-Agent": "termux-card"})
     with urllib.request.urlopen(req, timeout=20) as r:
-        return json.load(r), r.headers.get("Link", "")
-
-
-def commits_in(owner, repo, branch):
-    _, link = get(
-        "https://api.github.com/repos/%s/%s/commits?per_page=1&sha=%s" % (owner, repo, branch)
-    )
-    m = re.search(r'[?&]page=(\d+)>; rel="last"', link)
-    return int(m.group(1)) if m else 1
-
-
-def collect():
-    user, _ = get("https://api.github.com/users/%s" % USER)
-    repos, _ = get("https://api.github.com/users/%s/repos?per_page=100&type=owner" % USER)
-    stars = forks = commits = 0
-    top = ("", 0)
-    for r in repos:
-        stars += r.get("stargazers_count", 0)
-        forks += r.get("forks_count", 0)
-        try:
-            commits += commits_in(USER, r["name"], r.get("default_branch") or "main")
-        except Exception:
-            pass
-        if r.get("stargazers_count", 0) >= top[1]:
-            top = (r["name"], r.get("stargazers_count", 0))
-    return {
-        "created": user.get("created_at", ""),
-        "location": user.get("location") or "-",
-        "company": user.get("company") or "-",
-        "blog": (user.get("blog") or "-").replace("https://", "").replace("http://", ""),
-        "twitter": "@" + user["twitter_username"] if user.get("twitter_username") else "-",
-        "repos": user.get("public_repos", 0),
-        "stars": stars,
-        "forks": forks,
-        "followers": user.get("followers", 0),
-        "commits": commits,
-        "top": (top[0] + (" (%d)" % top[1] if top[1] else "")) if top[0] else "-",
-    }
-
-
-def load():
+        svg = r.read().decode("utf-8", "replace")
     try:
-        if time.time() - os.path.getmtime(CACHE) < CACHE_TTL:
-            with open(CACHE) as f:
-                return json.load(f)
+        with open(LOCAL, "w") as f:
+            f.write(svg)
     except Exception:
         pass
-    data = collect()
-    try:
-        with open(CACHE, "w") as f:
-            json.dump(data, f)
-    except Exception:
-        pass
-    return data
+    return svg
 
 
-def uptime(created):
-    m = re.match(r"(\d{4})-(\d{2})-(\d{2})", created or "")
-    if not m:
-        return "-"
-    y, mo, d = (int(x) for x in m.groups())
-    now = time.gmtime()
-    years = now.tm_year - y
-    months = now.tm_mon - mo
-    if now.tm_mday < d:
-        months -= 1
-    if months < 0:
-        years -= 1
-        months += 12
-    parts = []
-    if years:
-        parts.append("%d year%s" % (years, "" if years == 1 else "s"))
-    parts.append("%d month%s" % (months, "" if months == 1 else "s"))
-    return ", ".join(parts)
+def rgb(hexcolor, on):
+    if not on:
+        return ""
+    h = hexcolor.lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return "\033[38;2;%d;%d;%dm" % (r, g, b)
 
 
-def row(c, label, value, num=False):
-    left = ". " + label + ": "
-    dots = "." * max(3, SW - len(left) - len(str(value)))
-    if c:
-        tint = NUM if num else VALUE
-        return LABEL + left + DIM + dots + RESET + tint + " " + str(value) + RESET
-    return left + dots + " " + str(value)
+def segments(inner):
+    if "<tspan" not in inner:
+        return [(None, html.unescape(html.unescape(inner)))]
+    out = []
+    for fill, text in TSPAN.findall(inner):
+        out.append((fill, html.unescape(html.unescape(text))))
+    return out
+
+
+def parse(svg):
+    left, right = {}, {}
+    els = []
+    for attrs, inner in TEXT.findall(svg):
+        a = dict(ATTR.findall(attrs))
+        els.append((float(a.get("x", "0")), float(a.get("y", "0")), a.get("fill"), inner))
+    art_ys = sorted(set(round(y, 1) for x, y, _, _ in els if x < 300))
+    step = 9.6
+    diffs = [round(b - a, 1) for a, b in zip(art_ys, art_ys[1:]) if b - a > 0.5]
+    if diffs:
+        step = min(diffs)
+    base = min(y for _, y, _, _ in els)
+    for x, y, fill, inner in els:
+        parts = segments(inner)
+        if fill and parts and parts[0][0] is None:
+            parts = [(fill, parts[0][1])]
+        slot = int(round((y - base) / step))
+        target = left if x < 300 else right
+        target[slot] = parts
+    return left, right
+
+
+def flatten(parts):
+    return "".join(t for _, t in parts)
+
+
+def shrink(text, keep):
+    return "".join(text[i] for i in range(0, len(text), keep))
 
 
 def main():
-    c = color_on()
-    data = load()
+    on = not ("--no-color" in sys.argv or os.environ.get("NO_COLOR"))
+    svg = fetch()
+    left, right = parse(svg)
 
-    art = ""
-    art_path = os.path.join(HERE, "art.txt")
-    if os.path.exists(art_path):
-        with open(art_path) as f:
-            art = f.read().rstrip("\n")
+    rows = sorted(set(left) | set(right))
+    art_w = max([len(flatten(v).rstrip()) for v in left.values()] or [0])
+    st_w = max([len(flatten(v)) for v in right.values()] or [0])
 
-    art_lines = ["  " + l.rstrip() for l in art.split("\n")] if art else []
-    art_w = max([len(plain(x)) for x in art_lines]) if art_lines else 0
-    bar_a = "-" * art_w
-    bar_s = "-" * SW
+    keep = 1
+    if "--full" not in sys.argv:
+        term_w = shutil.get_terminal_size((120, 40)).columns
+        if term_w and art_w + 2 + st_w > term_w:
+            room = max(24, term_w - st_w - 2)
+            keep = max(1, -(-art_w // room))
 
-    stats = [
-        row(c, "Uptime", uptime(data["created"])),
-        row(c, "Location", data["location"]),
-        row(c, "Company", data["company"]),
-        row(c, "Website", data["blog"]),
-        row(c, "Twitter", data["twitter"]),
-    ]
-    nums = [
-        row(c, "Repos", data["repos"], True),
-        row(c, "Stars", data["stars"], True),
-        row(c, "Forks", data["forks"], True),
-        row(c, "Commits", data["commits"], True),
-        row(c, "Followers", data["followers"], True),
-        row(c, "Top repo", data["top"]),
-    ]
+    out = []
+    for y in rows:
+        l = left.get(y)
+        r = right.get(y)
+        art = flatten(l).rstrip() if l else ""
+        if keep > 1 and art:
+            art = shrink(art, keep)
+        stat = r or []
+        line = ""
+        if art and l:
+            fill = l[0][0] or "#c9d1d9"
+            line += rgb(fill, on) + art + (RESET if on else "")
+        line += " " * max(0, art_w // keep + 2 - len(art))
+        for fill, text in stat:
+            line += (rgb(fill, on) if fill else "") + text
+        if on and stat:
+            line += RESET
+        out.append(line.rstrip())
 
-    try:
-        term_w = os.get_terminal_size().columns
-    except Exception:
-        term_w = 0
-
-    need = art_w + 2 + SW + 4
-    wide = bool(art_lines)
-    if "--narrow" in sys.argv:
-        wide = False
-    elif "--wide" in sys.argv:
-        wide = True
-    elif term_w and term_w < need:
-        wide = False
-
-    head = USER + "@github"
-    lines = []
-    if c:
-        lines.append(HEAD + head + RESET)
-        lines.append(DIM + "-" * len(head) + RESET)
-    else:
-        lines.append(head)
-        lines.append("-" * len(head))
-
-    if wide:
-        left_col = ["  " + bar_a] + art_lines
-        right_col = ["  " + bar_s] + ["  " + x for x in stats]
-        right_col += ["  " + "-" * SW] + ["  " + x for x in nums]
-        pad = art_w + 2
-        for i in range(max(len(left_col), len(right_col))):
-            a = left_col[i] if i < len(left_col) else ""
-            b = right_col[i] if i < len(right_col) else ""
-            fill = " " * max(0, pad - len(plain(a)))
-            lines.append(a + fill + b)
-    else:
-        if art_lines:
-            lines.append("  " + bar_a)
-            lines += art_lines
-            lines.append("  " + bar_a)
-        if c:
-            lines.append(HEAD + "github stats" + RESET)
-            lines.append(DIM + bar_s + RESET)
-        else:
-            lines.append("github stats")
-            lines.append(bar_s)
-        lines += stats
-        if c:
-            lines.append(DIM + bar_s + RESET)
-        else:
-            lines.append(bar_s)
-        lines += nums
-
-    print("\n".join(lines))
+    print("\n".join(out))
 
 
 if __name__ == "__main__":

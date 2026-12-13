@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
-"""Print a GitHub profile card in the terminal: Octocat art on top, stats below.
+"""Print a GitHub profile card in the terminal: Octocat art on the left, stats on the right.
+
 Needs python3 and network. No extra packages.
 Art comes from art.txt next to this script. Swap that file to change the picture.
+
+Usage:
+  python3 card.py            auto: side by side if the screen is wide enough
+  python3 card.py --wide     force side by side
+  python3 card.py --narrow   force stacked (art on top, stats below)
+  python3 card.py --no-color plain text, no colors
 """
 
 import json
@@ -15,7 +22,7 @@ USER = "Tracyorama"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".cache.json")
 CACHE_TTL = 1800
-LINE = 44
+SW = 40
 
 RESET = "\033[0m"
 DIM = "\033[38;5;244m"
@@ -24,19 +31,31 @@ VALUE = "\033[38;5;252m"
 HEAD = "\033[38;5;81m"
 NUM = "\033[38;5;114m"
 
+ANSI = re.compile("\033\\[[0-9;]*m")
+
+
+def plain(text):
+    return ANSI.sub("", text)
+
 
 def color_on():
-    return not os.environ.get("NO_COLOR") and sys.stdout.isatty()
+    if "--no-color" in sys.argv or os.environ.get("NO_COLOR"):
+        return False
+    return sys.stdout.isatty()
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "termux-card", "Accept": "application/vnd.github+json"})
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "termux-card", "Accept": "application/vnd.github+json"}
+    )
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.load(r), r.headers.get("Link", "")
 
 
 def commits_in(owner, repo, branch):
-    _, link = get("https://api.github.com/repos/%s/%s/commits?per_page=1&sha=%s" % (owner, repo, branch))
+    _, link = get(
+        "https://api.github.com/repos/%s/%s/commits?per_page=1&sha=%s" % (owner, repo, branch)
+    )
     m = re.search(r'[?&]page=(\d+)>; rel="last"', link)
     return int(m.group(1)) if m else 1
 
@@ -106,6 +125,15 @@ def uptime(created):
     return ", ".join(parts)
 
 
+def row(c, label, value, num=False):
+    left = ". " + label + ": "
+    dots = "." * max(3, SW - len(left) - len(str(value)))
+    if c:
+        tint = NUM if num else VALUE
+        return LABEL + left + DIM + dots + RESET + tint + " " + str(value) + RESET
+    return left + dots + " " + str(value)
+
+
 def main():
     c = color_on()
     data = load()
@@ -116,53 +144,79 @@ def main():
         with open(art_path) as f:
             art = f.read().rstrip("\n")
 
-    out = []
-    bar = "-" * LINE
+    art_lines = ["  " + l.rstrip() for l in art.split("\n")] if art else []
+    art_w = max([len(plain(x)) for x in art_lines]) if art_lines else 0
+    bar_a = "-" * art_w
+    bar_s = "-" * SW
+
+    stats = [
+        row(c, "Uptime", uptime(data["created"])),
+        row(c, "Location", data["location"]),
+        row(c, "Company", data["company"]),
+        row(c, "Website", data["blog"]),
+        row(c, "Twitter", data["twitter"]),
+    ]
+    nums = [
+        row(c, "Repos", data["repos"], True),
+        row(c, "Stars", data["stars"], True),
+        row(c, "Forks", data["forks"], True),
+        row(c, "Commits", data["commits"], True),
+        row(c, "Followers", data["followers"], True),
+        row(c, "Top repo", data["top"]),
+    ]
+
+    try:
+        term_w = os.get_terminal_size().columns
+    except Exception:
+        term_w = 0
+
+    need = art_w + 2 + SW + 4
+    wide = bool(art_lines)
+    if "--narrow" in sys.argv:
+        wide = False
+    elif "--wide" in sys.argv:
+        wide = True
+    elif term_w and term_w < need:
+        wide = False
+
+    head = USER + "@github"
+    lines = []
     if c:
-        out.append(HEAD + USER + "@github" + RESET)
-        out.append(DIM + bar + RESET)
+        lines.append(HEAD + head + RESET)
+        lines.append(DIM + "-" * len(head) + RESET)
     else:
-        out.append(USER + "@github")
-        out.append(bar)
+        lines.append(head)
+        lines.append("-" * len(head))
 
-    if art:
-        for line in art.split("\n"):
-            out.append("  " + line.rstrip())
-
-    if c:
-        out.append(DIM + bar + RESET)
-        out.append(HEAD + "github stats" + RESET)
+    if wide:
+        left_col = ["  " + bar_a] + art_lines
+        right_col = ["  " + bar_s] + ["  " + x for x in stats]
+        right_col += ["  " + "-" * SW] + ["  " + x for x in nums]
+        pad = art_w + 2
+        for i in range(max(len(left_col), len(right_col))):
+            a = left_col[i] if i < len(left_col) else ""
+            b = right_col[i] if i < len(right_col) else ""
+            fill = " " * max(0, pad - len(plain(a)))
+            lines.append(a + fill + b)
     else:
-        out.append(bar)
-        out.append("github stats")
-
-    def row(label, value, num=False):
-        left = ". " + label + ": "
-        dots = "." * max(3, LINE - len(left) - len(str(value)))
+        if art_lines:
+            lines.append("  " + bar_a)
+            lines += art_lines
+            lines.append("  " + bar_a)
         if c:
-            out.append(LABEL + left + DIM + dots + RESET + (NUM if num else VALUE) + " " + str(value) + RESET)
+            lines.append(HEAD + "github stats" + RESET)
+            lines.append(DIM + bar_s + RESET)
         else:
-            out.append(left + dots + " " + str(value))
+            lines.append("github stats")
+            lines.append(bar_s)
+        lines += stats
+        if c:
+            lines.append(DIM + bar_s + RESET)
+        else:
+            lines.append(bar_s)
+        lines += nums
 
-    row("Uptime", uptime(data["created"]))
-    row("Location", data["location"])
-    row("Company", data["company"])
-    row("Website", data["blog"])
-    row("Twitter", data["twitter"])
-
-    if c:
-        out.append(DIM + bar + RESET)
-    else:
-        out.append(bar)
-
-    row("Repos", data["repos"], True)
-    row("Stars", data["stars"], True)
-    row("Forks", data["forks"], True)
-    row("Commits", data["commits"], True)
-    row("Followers", data["followers"], True)
-    row("Top repo", data["top"])
-
-    print("\n".join(out))
+    print("\n".join(lines))
 
 
 if __name__ == "__main__":

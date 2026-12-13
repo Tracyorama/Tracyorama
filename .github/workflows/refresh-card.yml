@@ -1,0 +1,44 @@
+name: Refresh profile card
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download both cards
+        run: |
+          set -euo pipefail
+          curl -fL "https://gh.crafter.run/Tracyorama?theme=dark" -o dark_mode.svg
+          curl -fL "https://gh.crafter.run/Tracyorama?theme=light" -o light_mode.svg
+          for f in dark_mode.svg light_mode.svg; do
+            size=$(wc -c < "$f")
+            if [ "$size" -lt 2000 ]; then
+              echo "::error::$f is too small ($size bytes); not committing."
+              exit 1
+            fi
+          done
+
+      - name: Commit and push if a card changed
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- dark_mode.svg light_mode.svg)" ]; then
+            echo "Cards are unchanged; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dark_mode.svg light_mode.svg
+          git commit -m "chore: refresh profile card"
+          git push origin main

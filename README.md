@@ -8,6 +8,8 @@
    :         `-;
     `.__.-.__.'
 </pre>
+
+<sub>Apple outline by Joan Stark (jgs), 1996</sub>
 </div>
 
 <picture>

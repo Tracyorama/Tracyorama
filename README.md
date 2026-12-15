@@ -21,3 +21,8 @@
 <div align="center">
 <sub>Card made with <a href="https://gh.crafter.run">gh.crafter.run</a></sub>
 </div>
+
+<div align="center">
+<img alt="gh-ascii card in Termux" src="termux/gh-ascii-card.svg" width="400" />
+<sub>gh-ascii card in Termux</sub>
+</div>

@@ -1,1 +1,0 @@
-curl -fL -o ~/kallisti.txt https://raw.githubusercontent.com/Tracyorama/Tracyorama/main/termux/kallisti.txt

@@ -1,7 +1,0 @@
-## 1. Install neofetch
-
-```
-pkg install neofetch
-```
-
-If it is already installed, Termux tells you.

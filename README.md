@@ -12,6 +12,10 @@
 <sub>Apple outline by Joan Stark (jgs), 1996</sub>
 </div>
 
+## About Termux
+
+Termux gives you a Linux terminal on Android. Get it from [F-Droid](https://f-droid.org/packages/com.termux/) or [GitHub](https://github.com/termux/termux-app), not the Play Store. The Play Store copy is old and does not work well.
+
 ## Neofetch with the Kallisti apple
 
 Neofetch shows a small picture beside your system details. This guide makes the Kallisti apple that picture.
@@ -25,7 +29,6 @@ pkg install neofetch
 If it is already installed, Termux tells you.
 
 2. Get the apple file. Open `termux/kallisti.txt` in this repo and save a copy of it as `kallisti.txt` in your home folder.
-
 3. Run neofetch one time:
 
 ```

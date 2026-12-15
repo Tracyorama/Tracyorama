@@ -20,6 +20,7 @@
 
 <div align="center">
 <sub>Card made with <a href="https://gh.crafter.run">gh.crafter.run</a></sub>
+<sub>This card does not show well in Termux. See below for a card made for Termux.</sub>
 </div>
 
 <div align="center">

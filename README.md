@@ -53,6 +53,8 @@ sed -i '/kallisti.txt/d' ~/.bashrc
 
 More notes and the file list are in [termux/NEOFETCH-HOWTO.md](termux/NEOFETCH-HOWTO.md).
 
+Want GitHub stats next to the Kallisti apple? See [NEOFETCH-GITHUB-STATS-HOWTO](termux/NEOFETCH-GITHUB-STATS-HOWTO.md).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="dark_mode.svg" />
   <source media="(prefers-color-scheme: light)" srcset="light_mode.svg" />

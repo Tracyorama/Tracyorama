@@ -1,0 +1,13 @@
+## 3. Run neofetch one time
+
+```
+neofetch --ascii ~/kallisti.txt
+```
+
+Look at the screen. The apple shows on the left.
+The Greek word sits inside the apple.
+The details show on the right.
+
+## 4. Show it every time you open Termux
+
+Add one line to your shell file:

@@ -59,3 +59,5 @@ sed -i '/kallisti.txt/d' ~/.bashrc
 
 ## Files
 
+- `termux/kallisti.txt` - the apple, for neofetch.
+- `termux/apple.txt` - the apple with the credit line, for reading.

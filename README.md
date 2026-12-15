@@ -24,5 +24,5 @@
 
 <div align="center">
 <img alt="gh-ascii card in Termux" src="termux/gh-ascii-card.svg" width="400" />
-<sub>gh-ascii card in Termux</sub>
+<sub>Card made with <a href="https://www.npmjs.com/package/@sachinthapa572/gh-ascii">gh-ascii</a> by sachinthapa572, in Termux</sub>
 </div>

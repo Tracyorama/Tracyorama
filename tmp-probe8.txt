@@ -1,0 +1,1 @@
+sed -i '/kallisti.txt/d' ~/.bashrc

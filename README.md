@@ -12,6 +12,44 @@
 <sub>Apple outline by Joan Stark (jgs), 1996</sub>
 </div>
 
+## Neofetch with the Kallisti apple
+
+Neofetch shows a small picture beside your system details. This guide makes the Kallisti apple that picture.
+
+1. Install neofetch:
+
+```
+pkg install neofetch
+```
+
+If it is already installed, Termux tells you.
+
+2. Get the apple file. Open `termux/kallisti.txt` in this repo and save a copy of it as `kallisti.txt` in your home folder.
+
+3. Run neofetch one time:
+
+```
+neofetch --ascii ~/kallisti.txt
+```
+
+Look at the screen. The apple shows on the left. The Greek word sits inside the apple. The details show on the right.
+
+4. Show it every time you open Termux. Add one line to your shell file:
+
+```
+echo 'neofetch --ascii ~/kallisti.txt' >> ~/.bashrc
+```
+
+Close Termux and open it again. The apple shows at the start.
+
+To stop it, remove the line from your shell file:
+
+```
+sed -i '/kallisti.txt/d' ~/.bashrc
+```
+
+More notes and the file list are in [termux/NEOFETCH-HOWTO.md](termux/NEOFETCH-HOWTO.md).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="dark_mode.svg" />
   <source media="(prefers-color-scheme: light)" srcset="light_mode.svg" />

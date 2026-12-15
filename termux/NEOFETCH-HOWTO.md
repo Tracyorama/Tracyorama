@@ -59,8 +59,3 @@ sed -i '/kallisti.txt/d' ~/.bashrc
 
 ## Files
 
-- `termux/kallisti.txt` - the apple, for neofetch.
-- `termux/apple.txt` - the apple with the credit line, for reading.
-
-` and `termux/apple.txt` follows the ASCII art of Joan Stark (jgs), 1996.
-- Neofetch is free software under the MIT licence.

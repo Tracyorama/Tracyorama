@@ -12,7 +12,7 @@
 <sub>Apple outline by Joan Stark (jgs), 1996</sub>
 </div>
 
-[<img src="assets/icepick.png" height="21" alt="ice pick" style="vertical-align:middle"> Buy me a lobotomy](https://buymeacoffee.com/tracyorama)
+[<img src="assets/icepick.png" height="21" alt="ice pick" align="absmiddle" style="vertical-align:middle"> Buy me a lobotomy](https://buymeacoffee.com/tracyorama)
 
 ## About Termux
 

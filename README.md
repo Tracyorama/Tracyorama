@@ -12,7 +12,7 @@
 <sub>Apple outline by Joan Stark (jgs), 1996</sub>
 </div>
 
-[Buy me a lobotomy](https://buymeacoffee.com/tracyorama)
+[⛏️ Buy me a lobotomy](https://buymeacoffee.com/tracyorama)
 
 ## About Termux
 

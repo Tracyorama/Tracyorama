@@ -12,6 +12,8 @@
 <sub>Apple outline by Joan Stark (jgs), 1996</sub>
 </div>
 
+[Buy me a lobotomy](https://buymeacoffee.com/tracyorama)
+
 ## About Termux
 
 Termux gives you a Linux terminal on Android. Get it from [F-Droid](https://f-droid.org/packages/com.termux/) or [GitHub](https://github.com/termux/termux-app), not the Play Store. The Play Store copy is old and does not work well.

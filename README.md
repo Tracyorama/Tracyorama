@@ -111,3 +111,7 @@ gh-ascii Tracyorama --no-cutout
 ```
 
 More options and credits are in [termux/GH-ASCII-HOWTO.md](termux/GH-ASCII-HOWTO.md).
+
+## Gentoo on Termux
+
+Run Gentoo Linux inside Termux on an Android phone with proot-distro, no root. My tested guide is here: [gentoo-on-termux](https://github.com/Tracyorama/gentoo-on-termux)
